@@ -156,3 +156,6 @@ site/
 docs/_build/
 scripts/*.local.sh
 scripts/*.local.ps1
+
+
+e.md
