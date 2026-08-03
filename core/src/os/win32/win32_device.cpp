@@ -1,159 +1,151 @@
 /**
  * @file win32_device.cpp
- * @brief Windows Implementation for Low-Level Raw Storage Device Management.
+ * @brief Win32 Direct Disk I/O & Storage Device Control Interface.
  * @copyright (c) 2026 DISKRON Suite. All rights reserved.
  */
 
-#include "diskron/diskron.h"
+#if defined(_WIN32)
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+
 #include <windows.h>
 #include <winioctl.h>
-#include <setupapi.h>
-#include <cfgmgr32.h>
-
-#include <vector>
+#include <cstdint>
 #include <string>
-#include <format>
-#include <cstring>
+#include <utility>
 
-namespace diskron::os::win32 {
+#include "diskron/errors.h"
+#include "diskron/types.h"
 
-/**
- * @brief Verifies if the current process running context has Administrator privileges.
- */
-bool is_running_as_admin() noexcept {
-    BOOL is_admin = FALSE;
-    PSID admin_group = nullptr;
-    SID_IDENTIFIER_AUTHORITY nt_authority = SECURITY_NT_AUTHORITY;
+namespace diskron::core::os::win32 {
 
-    if (AllocateAndInitializeSid(&nt_authority, 2, SECURITY_BUILTIN_DOMAIN_RID,
-                                DOMAIN_ALIAS_RID_ADMINS, 0, 0, 0, 0, 0, 0, &admin_group)) {
-        CheckTokenMembership(nullptr, admin_group, &is_admin);
-        FreeSid(admin_group);
-    }
-    return is_admin == TRUE;
-}
+class Win32Device {
+private:
+    HANDLE h_device_{ INVALID_HANDLE_VALUE };
+    std::string device_path_;
 
-/**
- * @brief Opens a raw handle to a physical disk with Direct I/O permissions.
- */
-HANDLE open_raw_disk_handle(const wchar_t* device_path, bool read_write) noexcept {
-    DWORD access_flags = GENERIC_READ | (read_write ? GENERIC_WRITE : 0);
-    DWORD share_flags = FILE_SHARE_READ | FILE_SHARE_WRITE;
+public:
+    explicit Win32Device(std::string device_path) 
+        : device_path_(std::move(device_path)) {}
 
-    HANDLE handle = CreateFileW(
-        device_path,
-        access_flags,
-        share_flags,
-        nullptr,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH,
-        nullptr
-    );
-
-    return handle;
-}
-
-} // namespace diskron::os::win32
-
-/* ========================================================================== */
-/* C-API Exports Implementations                                              */
-/* ========================================================================== */
-
-extern "C" {
-
-DISKRON_API diskron_error_t diskron_init(void) {
-    if (!diskron::os::win32::is_running_as_admin()) {
-        return DISKRON_ERROR_ACCESS_DENIED; // Requiert "Exécuter en tant qu'administrateur"
-    }
-    return DISKRON_SUCCESS;
-}
-
-DISKRON_API void diskron_shutdown(void) {
-    // Nettoyage des handles et structures globales Win32
-}
-
-DISKRON_API diskron_error_t diskron_enumerate_devices(
-    diskron_device_info_t* devices,
-    uint32_t max_devices,
-    uint32_t* out_device_count
-) {
-    if (!devices || !out_device_count || max_devices == 0) {
-        return DISKRON_ERROR_INVALID_PARAM;
+    ~Win32Device() {
+        close();
     }
 
-    uint32_t found_count = 0;
+    // Interdire la copie pour éviter d'avoir plusieurs handles ouverts sur le même disque
+    Win32Device(const Win32Device&) = delete;
+    Win32Device& operator=(const Win32Device&) = delete;
 
-    // Énumération de \\.\PhysicalDrive0 jusqu'à PhysicalDrive31
-    for (uint32_t drive_index = 0; drive_index < 32 && found_count < max_devices; ++drive_index) {
-        std::wstring drive_path = std::format(L"\\\\.\\PhysicalDrive{}", drive_index);
-        
-        HANDLE h_disk = diskron::os::win32::open_raw_disk_handle(drive_path.c_str(), false);
-        if (h_disk == INVALID_HANDLE_VALUE) {
-            continue; // Le disque n'existe pas ou l'accès est refusé
+    /**
+     * @brief Ouvre le disque brut en mode Direct I/O (Bypassing Windows File Cache)
+     */
+    diskron_error_t open(bool read_only) {
+        DWORD access = GENERIC_READ;
+        if (!read_only) {
+            access |= GENERIC_WRITE;
         }
 
-        diskron_device_info_t& dev = devices[found_count];
-        std::memset(&dev, 0, sizeof(diskron_device_info_t));
+        DWORD share_mode = FILE_SHARE_READ | FILE_SHARE_WRITE;
+        
+        h_device_ = ::CreateFileA(
+            device_path_.c_str(),
+            access,
+            share_mode,
+            NULL,
+            OPEN_EXISTING,
+            FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH,
+            NULL
+        );
 
-        // Formater le chemin système ANSI
-        std::string path_ansi = std::format("\\\\.\\PhysicalDrive{}", drive_index);
-        std::strncpy(dev.device_path, path_ansi.c_str(), DISKRON_MAX_PATH_LEN - 1);
+        if (h_device_ == INVALID_HANDLE_VALUE) {
+            DWORD err = ::GetLastError();
+            if (err == ERROR_ACCESS_DENIED) {
+                return DISKRON_ERR_ACCESS_DENIED;
+            }
+            if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
+                return DISKRON_ERR_DEVICE_NOT_FOUND;
+            }
+            return DISKRON_ERR_IO_FAILURE;
+        }
 
-        // 1. Récupération des dimensions matérielles (Taille globale, taille de secteur)
-        DISK_GEOMETRY_EX geometry_ex{};
+        return DISKRON_SUCCESS;
+    }
+
+    /**
+     * @brief Verrouille et démonte le volume pour autoriser l'écriture directe d'une table de partition.
+     */
+    diskron_error_t lock_and_dismount() {
+        if (h_device_ == INVALID_HANDLE_VALUE) return DISKRON_ERR_DEVICE_NOT_FOUND;
+
         DWORD bytes_returned = 0;
-        
-        if (DeviceIoControl(h_disk, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0,
-                            &geometry_ex, sizeof(geometry_ex), &bytes_returned, nullptr)) {
-            dev.size_in_bytes = static_cast<uint64_t>(geometry_ex.DiskSize.QuadPart);
-            dev.sector_size = geometry_ex.Geometry.BytesPerSector;
+        BOOL result = ::DeviceIoControl(
+            h_device_,
+            FSCTL_LOCK_VOLUME,
+            NULL, 0,
+            NULL, 0,
+            &bytes_returned,
+            NULL
+        );
+
+        if (!result) {
+            return DISKRON_ERR_DEVICE_BUSY;
         }
 
-        // 2. Identification du type de Bus (NVMe, SATA, USB) et Modèle via Storage Query
-        STORAGE_PROPERTY_QUERY query{};
-        query.PropertyId = StorageDeviceProperty;
-        query.QueryType = PropertyStandardQuery;
+        result = ::DeviceIoControl(
+            h_device_,
+            FSCTL_DISMOUNT_VOLUME,
+            NULL, 0,
+            NULL, 0,
+            &bytes_returned,
+            NULL
+        );
 
-        BYTE buffer[1024] = {0};
-        if (DeviceIoControl(h_disk, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query),
-                            buffer, sizeof(buffer), &bytes_returned, nullptr)) {
-            auto* dev_desc = reinterpret_cast<STORAGE_DEVICE_DESCRIPTOR*>(buffer);
-
-            // Type de bus
-            switch (dev_desc->BusType) {
-                case BusTypeNvme: dev.bus_type = DISKRON_BUS_NVME; break;
-                case BusTypeSata: dev.bus_type = DISKRON_BUS_SATA; break;
-                case BusTypeUsb:  dev.bus_type = DISKRON_BUS_USB; break;
-                case BusTypeSas:  dev.bus_type = DISKRON_BUS_SCSI; break;
-                case BusTypeSd:   dev.bus_type = DISKRON_BUS_SD_CARD; break;
-                default:          dev.bus_type = DISKRON_BUS_UNKNOWN; break;
-            }
-
-            // Nom du Modèle
-            if (dev_desc->ProductIdOffset > 0 && dev_desc->ProductIdOffset < bytes_returned) {
-                const char* vendor = (dev_desc->VendorIdOffset > 0) ? reinterpret_cast<char*>(buffer + dev_desc->VendorIdOffset) : "";
-                const char* product = reinterpret_cast<char*>(buffer + dev_desc->ProductIdOffset);
-                std::string full_model = std::format("{} {}", vendor, product);
-                std::strncpy(dev.model, full_model.c_str(), DISKRON_MAX_NAME_LEN - 1);
-            }
-
-            // Numéro de série
-            if (dev_desc->SerialNumberOffset > 0 && dev_desc->SerialNumberOffset < bytes_returned) {
-                const char* serial = reinterpret_cast<char*>(buffer + dev_desc->SerialNumberOffset);
-                std::strncpy(dev.serial_number, serial, DISKRON_MAX_SERIAL_LEN - 1);
-            }
-
-            dev.is_removable = (dev_desc->RemovableMedia == TRUE);
-        }
-
-        CloseHandle(h_disk);
-        found_count++;
+        return result ? DISKRON_SUCCESS : DISKRON_ERR_IO_FAILURE;
     }
 
-    *out_device_count = found_count;
-    return DISKRON_SUCCESS;
-}
+    /**
+     * @brief Écrit un tampon de mémoire aligné sur un LBA spécifique.
+     */
+    diskron_error_t write_sectors(uint64_t start_lba, const uint8_t* buffer, size_t sector_count, uint32_t sector_size) {
+        if (h_device_ == INVALID_HANDLE_VALUE) return DISKRON_ERR_DEVICE_NOT_FOUND;
 
-} // extern "C"
+        LARGE_INTEGER offset;
+        offset.QuadPart = static_cast<LONGLONG>(start_lba) * sector_size;
+
+        if (!::SetFilePointerEx(h_device_, offset, NULL, FILE_BEGIN)) {
+            return DISKRON_ERR_IO_FAILURE;
+        }
+
+        DWORD bytes_to_write = static_cast<DWORD>(sector_count * sector_size);
+        DWORD bytes_written = 0;
+
+        BOOL result = ::WriteFile(
+            h_device_,
+            buffer,
+            bytes_to_write,
+            &bytes_written,
+            NULL
+        );
+
+        if (!result || bytes_written != bytes_to_write) {
+            return DISKRON_ERR_IO_FAILURE;
+        }
+
+        return DISKRON_SUCCESS;
+    }
+
+    void close() {
+        if (h_device_ != INVALID_HANDLE_VALUE) {
+            DWORD bytes_returned = 0;
+            ::DeviceIoControl(h_device_, FSCTL_UNLOCK_VOLUME, NULL, 0, NULL, 0, &bytes_returned, NULL);
+            ::CloseHandle(h_device_);
+            h_device_ = INVALID_HANDLE_VALUE;
+        }
+    }
+};
+
+} // namespace diskron::core::os::win32
+
+#endif // _WIN32
