@@ -48,7 +48,7 @@ extern "C" {
 
 DISKRON_API diskron_error_t diskron_init(void) {
     if (!diskron::os::linux_impl::is_running_as_root()) {
-        return DISKRON_ERROR_ACCESS_DENIED; // Droits root (sudo) requis
+        return DISKRON_ERR_ACCESS_DENIED; // Droits root (sudo) requis
     }
     return DISKRON_SUCCESS;
 }
@@ -63,12 +63,12 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
     uint32_t* out_device_count
 ) {
     if (!devices || !out_device_count || max_devices == 0) {
-        return DISKRON_ERROR_INVALID_PARAM;
+        return DISKRON_ERR_INVALID_ARGUMENT;
     }
 
     struct udev* udev_ctx = udev_new();
     if (!udev_ctx) {
-        return DISKRON_ERROR_UNKNOWN;
+        return DISKRON_ERR_UNKNOWN;
     }
 
     struct udev_enumerate* enumerate = udev_enumerate_new(udev_ctx);
