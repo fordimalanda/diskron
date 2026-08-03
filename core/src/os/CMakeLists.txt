@@ -11,7 +11,6 @@ if(WIN32)
         win32/win32_wmi.cpp
     )
 
-    # Bibliothèques Windows nécessaires (WMI / COM)
     target_link_libraries(diskron_core PRIVATE
         wbemuuid
         ole32
@@ -21,12 +20,12 @@ if(WIN32)
 elseif(UNIX AND NOT APPLE)
     # --- LINUX ---
     target_sources(diskron_core PRIVATE
+        common/posix_utils.cpp
         linux/linux_device.cpp
         linux/linux_ioctl.cpp
         linux/linux_udev.cpp
     )
 
-    # Recherche et liaison avec libudev pour la détection des blocs
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(LIBUDEV REQUIRED libudev)
 
@@ -36,12 +35,12 @@ elseif(UNIX AND NOT APPLE)
 elseif(APPLE)
     # --- macOS ---
     target_sources(diskron_core PRIVATE
+        common/posix_utils.cpp
         macos/macos_device.cpp
         macos/macos_diskarb.cpp
         macos/macos_sysctl.cpp
     )
 
-    # Frameworks système macOS indispensables
     find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
     find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
     find_library(DISKARBITRATION_FRAMEWORK DiskArbitration REQUIRED)
