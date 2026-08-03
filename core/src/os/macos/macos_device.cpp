@@ -25,6 +25,11 @@
 #include <format>
 #include <cstring>
 
+// Compatibilité macOS SDK (kIOMainPortDefault remplace kIOMasterPortDefault depuis macOS 12)
+#ifndef kIOMainPortDefault
+#define kIOMainPortDefault kIOMasterPortDefault
+#endif
+
 namespace diskron::os::macos_impl {
 
 /**
@@ -34,17 +39,25 @@ bool is_running_as_root() noexcept {
     return geteuid() == 0;
 }
 
+/**
+ * @brief Opens a raw character device (/dev/rdiskX) with direct non-buffered access.
+ */
+int open_raw_device(const char* raw_device_path, bool read_write) noexcept {
+    int flags = (read_write ? O_RDWR : O_RDONLY) | O_EXCL;
+    return open(raw_device_path, flags);
+}
+
 } // namespace diskron::os::macos_impl
 
 /* ========================================================================== */
-/* C-API Exports Implementations for macOS                                    */
+/* C-API Exports Implementations for macOS                                     */
 /* ========================================================================== */
 
 extern "C" {
 
 DISKRON_API diskron_error_t diskron_init(void) {
     if (!diskron::os::macos_impl::is_running_as_root()) {
-        return DISKRON_ERROR_ACCESS_DENIED; // Requiert sudo sur macOS
+        return DISKRON_ERR_ACCESS_DENIED; // Requiert sudo sur macOS
     }
     return DISKRON_SUCCESS;
 }
@@ -59,21 +72,21 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
     uint32_t* out_device_count
 ) {
     if (!devices || !out_device_count || max_devices == 0) {
-        return DISKRON_ERROR_INVALID_PARAM;
+        return DISKRON_ERR_INVALID_ARGUMENT;
     }
 
     CFMutableDictionaryRef matching_dict = IOServiceMatching(kIOMediaClass);
     if (!matching_dict) {
-        return DISKRON_ERROR_UNKNOWN;
+        return DISKRON_ERR_UNKNOWN;
     }
 
     // Filtrer uniquement pour les médias de niveau Whole Disk (Disques physiques entiers, pas les partitions)
     CFDictionaryAddValue(matching_dict, CFSTR(kIOMediaWholeKey), kCFBooleanTrue);
 
     io_iterator_t drive_iterator;
-    kern_return_t kr = IOServiceGetMatchingServices(kIOMasterPortDefault, matching_dict, &drive_iterator);
+    kern_return_t kr = IOServiceGetMatchingServices(kIOMainPortDefault, matching_dict, &drive_iterator);
     if (kr != KERN_SUCCESS) {
-        return DISKRON_ERROR_UNKNOWN;
+        return DISKRON_ERR_UNKNOWN;
     }
 
     io_object_t drive_obj;
@@ -83,7 +96,7 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
         diskron_device_info_t& dev_info = devices[found_count];
         std::memset(&dev_info, 0, sizeof(diskron_device_info_t));
 
-        // 1. Récupération du chemin BSD (ex: "disk0", "disk1")
+        // 1. Récupération du chemin BSD (ex: "disk0", "disk1") -> On construit "/dev/rdiskX" pour du Raw I/O
         CFStringRef bsd_name = static_cast<CFStringRef>(
             IORegistryEntryCreateCFProperty(drive_obj, CFSTR(kIOBSDNameKey), kCFAllocatorDefault, 0)
         );
@@ -91,7 +104,7 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
         if (bsd_name) {
             char bsd_buf[64] = {0};
             if (CFStringGetCString(bsd_name, bsd_buf, sizeof(bsd_buf), kCFStringEncodingUTF8)) {
-                std::string full_path = std::format("/dev/r{}", bsd_buf); // Utilise le raw character device (/dev/rdiskX)
+                std::string full_path = std::format("/dev/r{}", bsd_buf);
                 std::strncpy(dev_info.device_path, full_path.c_str(), DISKRON_MAX_PATH_LEN - 1);
             }
             CFRelease(bsd_name);
@@ -119,18 +132,37 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
             CFRelease(block_size_ref);
         }
 
-        // 4. Détection du type de bus et modèle via le composant parent
+        // 4. Extraction des métadonnées constructeur via IORegistry (Device Characteristics)
         io_object_t parent_obj;
         if (IORegistryEntryGetParentEntry(drive_obj, kIOServicePlane, &parent_obj) == KERN_SUCCESS) {
-            CFStringRef model_ref = static_cast<CFStringRef>(
+            CFDictionaryRef dev_characteristics = static_cast<CFDictionaryRef>(
                 IORegistryEntrySearchCFProperty(
                     parent_obj, kIOServicePlane, CFSTR("Device Characteristics"), kCFAllocatorDefault, kIORegistryIterateRecursively
                 )
             );
 
-            if (model_ref) {
-                // Modèle extrait
-                CFRelease(model_ref);
+            if (dev_characteristics) {
+                CFStringRef model_ref = static_cast<CFStringRef>(
+                    CFDictionaryGetValue(dev_characteristics, CFSTR("Product Name"))
+                );
+                if (model_ref) {
+                    char model_buf[128] = {0};
+                    if (CFStringGetCString(model_ref, model_buf, sizeof(model_buf), kCFStringEncodingUTF8)) {
+                        std::strncpy(dev_info.model, model_buf, DISKRON_MAX_NAME_LEN - 1);
+                    }
+                }
+
+                CFStringRef serial_ref = static_cast<CFStringRef>(
+                    CFDictionaryGetValue(dev_characteristics, CFSTR("Serial Number"))
+                );
+                if (serial_ref) {
+                    char serial_buf[128] = {0};
+                    if (CFStringGetCString(serial_ref, serial_buf, sizeof(serial_buf), kCFStringEncodingUTF8)) {
+                        std::strncpy(dev_info.serial_number, serial_buf, DISKRON_MAX_SERIAL_LEN - 1);
+                    }
+                }
+
+                CFRelease(dev_characteristics);
             }
 
             IOObjectRelease(parent_obj);
