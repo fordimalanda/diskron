@@ -1,3 +1,9 @@
+/**
+ * @file diskron.h
+ * @brief Main Public API for DISKRON Core Library.
+ * @copyright (c) 2026 DISKRON Suite. All rights reserved.
+ */
+
 #ifndef DISKRON_H
 #define DISKRON_H
 
@@ -5,16 +11,6 @@
 #include <stdbool.h>
 #include "errors.h"
 #include "types.h"
-
-#if defined(_WIN32) || defined(__CYGWIN__)
-    #ifdef DISKRON_CORE_EXPORTS
-        #define DISKRON_API __declspec(dllexport)
-    #else
-        #define DISKRON_API __declspec(dllimport)
-    #endif
-#else
-    #define DISKRON_API __attribute__((visibility("default")))
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -52,7 +48,7 @@ typedef enum diskron_erase_method_e {
     DISKRON_ERASE_ATA_SECURE_ERASE
 } diskron_erase_method_t;
 
-/* Data Structures */
+/* High-level Data Structures */
 typedef struct diskron_partition_info_s {
     uint32_t index;
     uint64_t start_lba;
@@ -72,6 +68,7 @@ typedef struct diskron_device_info_s {
     uint32_t sector_size;
     diskron_bus_type_t bus_type;
     diskron_partition_style_t partition_style;
+    uint32_t flags; // Combinaison de diskron_device_flags_t
     bool is_read_only;
     bool is_system_drive;
     bool is_removable;
@@ -86,20 +83,23 @@ typedef void (*diskron_progress_callback_t)(
     void* user_data
 );
 
-/* API Declarations */
+/* Main Engine Control API */
 DISKRON_API diskron_error_t diskron_init(void);
 DISKRON_API void diskron_shutdown(void);
+
 DISKRON_API diskron_error_t diskron_enumerate_devices(
     diskron_device_info_t* devices,
     uint32_t max_devices,
     uint32_t* out_device_count
 );
+
 DISKRON_API diskron_error_t diskron_format_device(
     const char* device_path,
     diskron_erase_method_t method,
     diskron_progress_callback_t callback,
     void* user_data
 );
+
 DISKRON_API diskron_error_t diskron_create_partition_table(
     const char* device_path,
     diskron_partition_style_t style
