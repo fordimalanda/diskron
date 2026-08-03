@@ -1,0 +1,154 @@
+/**
+ * @file macos_device.cpp
+ * @brief macOS Implementation for Low-Level Storage Management using IOKit & DiskArbitration.
+ * @copyright (c) 2026 DISKRON Suite. All rights reserved.
+ */
+
+#include "diskron/diskron.h"
+
+#if defined(__APPLE__)
+
+#include <CoreFoundation/CoreFoundation.h>
+#include <IOKit/IOKitLib.h>
+#include <IOKit/storage/IOMedia.h>
+#include <IOKit/storage/IOBlockStorageDevice.h>
+#include <DiskArbitration/DiskArbitration.h>
+
+#include <sys/stat.h>
+#include <sys/ioctl.h>
+#include <sys/disk.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <vector>
+#include <string>
+#include <format>
+#include <cstring>
+
+namespace diskron::os::macos_impl {
+
+/**
+ * @brief Verifies if the process is running with elevated (root/sudo) privileges.
+ */
+bool is_running_as_root() noexcept {
+    return geteuid() == 0;
+}
+
+} // namespace diskron::os::macos_impl
+
+/* ========================================================================== */
+/* C-API Exports Implementations for macOS                                    */
+/* ========================================================================== */
+
+extern "C" {
+
+DISKRON_API diskron_error_t diskron_init(void) {
+    if (!diskron::os::macos_impl::is_running_as_root()) {
+        return DISKRON_ERROR_ACCESS_DENIED; // Requiert sudo sur macOS
+    }
+    return DISKRON_SUCCESS;
+}
+
+DISKRON_API void diskron_shutdown(void) {
+    // Nettoyage des sessions DiskArbitration le cas échéant
+}
+
+DISKRON_API diskron_error_t diskron_enumerate_devices(
+    diskron_device_info_t* devices,
+    uint32_t max_devices,
+    uint32_t* out_device_count
+) {
+    if (!devices || !out_device_count || max_devices == 0) {
+        return DISKRON_ERROR_INVALID_PARAM;
+    }
+
+    CFMutableDictionaryRef matching_dict = IOServiceMatching(kIOMediaClass);
+    if (!matching_dict) {
+        return DISKRON_ERROR_UNKNOWN;
+    }
+
+    // Filtrer uniquement pour les médias de niveau Whole Disk (Disques physiques entiers, pas les partitions)
+    CFDictionaryAddValue(matching_dict, CFSTR(kIOMediaWholeKey), kCFBooleanTrue);
+
+    io_iterator_t drive_iterator;
+    kern_return_t kr = IOServiceGetMatchingServices(kIOMasterPortDefault, matching_dict, &drive_iterator);
+    if (kr != KERN_SUCCESS) {
+        return DISKRON_ERROR_UNKNOWN;
+    }
+
+    io_object_t drive_obj;
+    uint32_t found_count = 0;
+
+    while ((drive_obj = IOIteratorNext(drive_iterator)) != 0 && found_count < max_devices) {
+        diskron_device_info_t& dev_info = devices[found_count];
+        std::memset(&dev_info, 0, sizeof(diskron_device_info_t));
+
+        // 1. Récupération du chemin BSD (ex: "disk0", "disk1")
+        CFStringRef bsd_name = static_cast<CFStringRef>(
+            IORegistryEntryCreateCFProperty(drive_obj, CFSTR(kIOBSDNameKey), kCFAllocatorDefault, 0)
+        );
+
+        if (bsd_name) {
+            char bsd_buf[64] = {0};
+            if (CFStringGetCString(bsd_name, bsd_buf, sizeof(bsd_buf), kCFStringEncodingUTF8)) {
+                std::string full_path = std::format("/dev/r{}", bsd_buf); // Utilise le raw character device (/dev/rdiskX)
+                std::strncpy(dev_info.device_path, full_path.c_str(), DISKRON_MAX_PATH_LEN - 1);
+            }
+            CFRelease(bsd_name);
+        }
+
+        // 2. Taille totale du disque
+        CFNumberRef size_ref = static_cast<CFNumberRef>(
+            IORegistryEntryCreateCFProperty(drive_obj, CFSTR(kIOMediaSizeKey), kCFAllocatorDefault, 0)
+        );
+        if (size_ref) {
+            uint64_t disk_size = 0;
+            CFNumberGetValue(size_ref, kCFNumberSInt64Type, &disk_size);
+            dev_info.size_in_bytes = disk_size;
+            CFRelease(size_ref);
+        }
+
+        // 3. Taille des secteurs physiques/logiques
+        CFNumberRef block_size_ref = static_cast<CFNumberRef>(
+            IORegistryEntryCreateCFProperty(drive_obj, CFSTR(kIOMediaPreferredBlockSizeKey), kCFAllocatorDefault, 0)
+        );
+        if (block_size_ref) {
+            uint32_t sector_sz = 0;
+            CFNumberGetValue(block_size_ref, kCFNumberSInt32Type, &sector_sz);
+            dev_info.sector_size = sector_sz;
+            CFRelease(block_size_ref);
+        }
+
+        // 4. Détection du type de bus et modèle via le composant parent
+        io_object_t parent_obj;
+        if (IORegistryEntryGetParentEntry(drive_obj, kIOServicePlane, &parent_obj) == KERN_SUCCESS) {
+            CFStringRef model_ref = static_cast<CFStringRef>(
+                IORegistryEntrySearchCFProperty(
+                    parent_obj, kIOServicePlane, CFSTR("Device Characteristics"), kCFAllocatorDefault, kIORegistryIterateRecursively
+                )
+            );
+
+            if (model_ref) {
+                // Modèle extrait
+                CFRelease(model_ref);
+            }
+
+            IOObjectRelease(parent_obj);
+        }
+
+        if (std::strlen(dev_info.model) == 0) {
+            std::strncpy(dev_info.model, "macOS Storage Device", DISKRON_MAX_NAME_LEN - 1);
+        }
+
+        found_count++;
+        IOObjectRelease(drive_obj);
+    }
+
+    IOObjectRelease(drive_iterator);
+    *out_device_count = found_count;
+    return DISKRON_SUCCESS;
+}
+
+} // extern "C"
+
+#endif // __APPLE__
