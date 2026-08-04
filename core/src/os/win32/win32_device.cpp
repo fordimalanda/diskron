@@ -18,6 +18,33 @@
 
 #include "diskron/errors.h"
 #include "diskron/types.h"
+#include "diskron/diskron.h"
+
+extern "C" {
+
+DISKRON_API diskron_error_t diskron_format_device(
+    const char* device_path,
+    diskron_erase_method_t method,
+    diskron_progress_callback_t callback,
+    void* user_data
+) {
+    (void)device_path;
+    (void)method;
+    (void)callback;
+    (void)user_data;
+    return DISKRON_ERR_UNKNOWN;
+}
+
+DISKRON_API diskron_error_t diskron_create_partition_table(
+    const char* device_path,
+    diskron_partition_style_t style
+) {
+    (void)device_path;
+    (void)style;
+    return DISKRON_ERR_UNKNOWN;
+}
+
+} // extern "C"
 
 namespace diskron::core::os::win32 {
 
