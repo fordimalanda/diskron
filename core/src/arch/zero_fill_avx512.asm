@@ -13,10 +13,10 @@ section .text
 ; ------------------------------------------------------------------------------
 
 diskron_zero_fill_avx512:
-#if defined(_WIN32) || defined(_WIN64)
+%ifdef _WIN64
     mov     rdi, rcx            ; Aligner l'ABI Windows sur System V
     mov     rsi, rdx
-#endif
+%endif
 
     cmp     rsi, 512
     jb      .fallback_scalar
