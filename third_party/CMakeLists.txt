@@ -6,6 +6,10 @@ include(FetchContent)
 
 message(STATUS "[DISKRON] Configuring third-party dependencies...")
 
+# All static dependencies must be compiled with -fPIC so they can be linked
+# into diskron_core SHARED library on Linux/macOS.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 # ------------------------------------------------------------------------------
 # 1. CLI11 (Parser CLI header-only)
 # ------------------------------------------------------------------------------
