@@ -1,0 +1,31 @@
+name: Run Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test-gui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Install dependencies
+        run: cd gui && flutter pub get
+      - name: Run Flutter unit tests
+        run: cd gui && flutter test
+
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake
+        run: cmake -B build -S . -DENABLE_TESTS=ON
+      - name: Build tests
+        run: cmake --build build --config Release
+      - name: Run C++ unit tests
+        run: ctest --test-dir build --output-on-failure
