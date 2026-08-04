@@ -6,6 +6,7 @@
 
 #include "diskron/diskron.h"
 
+#include <cstdio>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
@@ -113,7 +114,10 @@ DISKRON_API diskron_error_t diskron_enumerate_devices(
         const char* serial = udev_device_get_property_value(dev, "ID_SERIAL_SHORT");
         const char* bus = udev_device_get_property_value(dev, "ID_BUS");
 
-        std::string full_model = std::format("{} {}", vendor ? vendor : "", model ? model : "Generic Storage");
+        char model_buf[DISKRON_MAX_NAME_LEN];
+        std::snprintf(model_buf, sizeof(model_buf), "%s %s",
+            vendor ? vendor : "", model ? model : "Generic Storage");
+        std::string full_model(model_buf);
         std::strncpy(target_info.model, full_model.c_str(), DISKRON_MAX_NAME_LEN - 1);
 
         if (serial) {

@@ -1,15 +1,14 @@
 import 'package:flutter/foundation.dart';
 import '../../core/ffi/diskron_bridge.dart';
-import '../../core/models/disk_info.dart';
 
 enum DiskListState { initial, loading, loaded, error }
 
 class DiskListProvider extends ChangeNotifier {
-  List<DiskInfo> _disks = [];
+  List<Map<String, dynamic>> _disks = [];
   DiskListState _state = DiskListState.initial;
   String _errorMessage = '';
 
-  List<DiskInfo> get disks => _disks;
+  List<Map<String, dynamic>> get disks => _disks;
   DiskListState get state => _state;
   String get errorMessage => _errorMessage;
   bool get isLoading => _state == DiskListState.loading;
@@ -23,8 +22,7 @@ class DiskListProvider extends ChangeNotifier {
     try {
       // Exécution hors du thread principal UI pour éviter les saccades
       final rawDevices = await compute(_loadDevicesNative, null);
-      
-      _disks = rawDevices.map((map) => DiskInfo.fromMap(map)).toList();
+      _disks = rawDevices;
       _state = DiskListState.loaded;
     } catch (e) {
       _state = DiskListState.error;

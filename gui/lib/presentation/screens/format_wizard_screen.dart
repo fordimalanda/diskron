@@ -93,42 +93,42 @@ class _FormatWizardScreenState extends State<FormatWizardScreen> {
           ),
           const SizedBox(height: 24),
           Expanded(
-            child: ListView.builder(
-              itemCount: _methods.length,
-              itemBuilder: (context, index) {
-                final method = _methods[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  elevation: _selectedMethodIndex == index ? 3 : 1,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: _selectedMethodIndex == index
-                          ? theme.colorScheme.primary
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
-                  child: ListTile(
-                    leading: Radio<int>(
-                      value: index,
-                      groupValue: _selectedMethodIndex,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedMethodIndex = val);
-                      },
-                    ),
-                    title: Text(
-                      method['name']!,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 4.0),
-                      child: Text(method['desc']!),
-                    ),
-                    onTap: () => setState(() => _selectedMethodIndex = index),
-                  ),
-                );
+            child: RadioGroup<int>(
+              groupValue: _selectedMethodIndex,
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedMethodIndex = val);
               },
+              child: ListView.builder(
+                itemCount: _methods.length,
+                itemBuilder: (context, index) {
+                  final method = _methods[index];
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    elevation: _selectedMethodIndex == index ? 3 : 1,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: _selectedMethodIndex == index
+                            ? theme.colorScheme.primary
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: ListTile(
+                      leading: Radio<int>(value: index),
+                      title: Text(
+                        method['name']!,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(method['desc']!),
+                      ),
+                      onTap: () => setState(() => _selectedMethodIndex = index),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           Row(
