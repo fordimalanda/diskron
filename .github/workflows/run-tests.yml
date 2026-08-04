@@ -26,7 +26,7 @@ jobs:
       - name: Install Linux Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libblkid-dev libudev-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libblkid-dev libudev-dev nasm
       - name: Configure CMake
         run: cmake -B build -S . -DENABLE_TESTS=ON
       - name: Build tests
