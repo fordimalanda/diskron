@@ -1,0 +1,29 @@
+name: Static Analysis
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  analyze-flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - name: Install dependencies
+        run: cd gui && flutter pub get
+      - name: Analyze Flutter GUI
+        run: cd gui && flutter analyze
+
+  analyze-cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install C++ linters
+        run: sudo apt-get update && sudo apt-get install -y clang-format cppcheck
+      - name: Run Cppcheck
+        run: cppcheck --enable=warning,style --inline-suppr --error-exitcode=1 cli/ core/
