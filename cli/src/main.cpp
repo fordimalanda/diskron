@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
 
     // Initialisation du moteur C bas-niveau avec verification des privileges
     diskron_error_t init_res = diskron_init();
-    if (init_res == DISKRON_ERROR_ACCESS_DENIED) {
+    if (init_res == DISKRON_ERR_ACCESS_DENIED) {
         std::cerr << "[!] CRITICAL ERROR: Access Denied.\n"
                   << "    DISKRON requires Root (sudo) or Administrator privileges to run.\n";
         return 1;
