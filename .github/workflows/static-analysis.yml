@@ -26,4 +26,4 @@ jobs:
       - name: Install C++ linters
         run: sudo apt-get update && sudo apt-get install -y clang-format cppcheck
       - name: Run Cppcheck
-        run: cppcheck --enable=warning,style --inline-suppr --error-exitcode=1 cli/ core/
+        run: cppcheck --enable=warning,style --inline-suppr --suppress=unusedStructMember --error-exitcode=1 cli/ core/

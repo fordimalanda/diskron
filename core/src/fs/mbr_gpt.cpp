@@ -16,13 +16,19 @@ namespace diskron::core::fs {
 // cppcheck-suppress unusedStructMember
 struct MbrPartitionEntry {
     uint8_t  boot_indicator;   // 0x80 = active
-    [[maybe_unused]] uint8_t  start_head;
-    [[maybe_unused]] uint8_t  start_sector_cyl;
-    [[maybe_unused]] uint8_t  start_cyl;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  start_head;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  start_sector_cyl;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  start_cyl;
     uint8_t  partition_type;   // 0xEE = Protective GPT
-    [[maybe_unused]] uint8_t  end_head;
-    [[maybe_unused]] uint8_t  end_sector_cyl;
-    [[maybe_unused]] uint8_t  end_cyl;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  end_head;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  end_sector_cyl;
+    // cppcheck-suppress unusedStructMember
+    uint8_t  end_cyl;
     uint32_t starting_lba;
     uint32_t total_sectors;
 };

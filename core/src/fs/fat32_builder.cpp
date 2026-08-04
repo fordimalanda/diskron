@@ -17,37 +17,60 @@ namespace diskron::core::fs {
 #pragma pack(push, 1)
 // cppcheck-suppress unusedStructMember
 struct FAT32_BootSector {
-    [[maybe_unused]] uint8_t  jmp_boot[3]{ 0xEB, 0x58, 0x90 };
-    [[maybe_unused]] char     oem_name[8]{ 'M', 'S', 'W', 'I', 'N', '4', '.', '1' };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  jmp_boot[3]{ 0xEB, 0x58, 0x90 };
+    // cppcheck-suppress unusedStructMember
+    char     oem_name[8]{ 'M', 'S', 'W', 'I', 'N', '4', '.', '1' };
     uint16_t bytes_per_sector;
     uint8_t  sectors_per_cluster;
     uint16_t reserved_sector_count{ 32 };
-    [[maybe_unused]] uint8_t  num_fats{ 2 };
-    [[maybe_unused]] uint16_t root_entry_count{ 0 };
-    [[maybe_unused]] uint16_t total_sectors_16{ 0 };
-    [[maybe_unused]] uint8_t  media_type{ 0xF8 };
-    [[maybe_unused]] uint16_t fat_size_16{ 0 };
-    [[maybe_unused]] uint16_t sectors_per_track{ 63 };
-    [[maybe_unused]] uint16_t num_heads{ 255 };
-    [[maybe_unused]] uint32_t hidden_sectors{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  num_fats{ 2 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t root_entry_count{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t total_sectors_16{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  media_type{ 0xF8 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t fat_size_16{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t sectors_per_track{ 63 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t num_heads{ 255 };
+    // cppcheck-suppress unusedStructMember
+    uint32_t hidden_sectors{ 0 };
     uint32_t total_sectors_32;
     
     // Structure étendue FAT32 (EBPB)
     uint32_t fat_size_32;
-    [[maybe_unused]] uint16_t ext_flags{ 0 };
-    [[maybe_unused]] uint16_t fs_version{ 0 };
-    [[maybe_unused]] uint32_t root_cluster{ 2 };
-    [[maybe_unused]] uint16_t fs_info_sector{ 1 };
-    [[maybe_unused]] uint16_t backup_boot_sector{ 6 };
-    [[maybe_unused]] uint8_t  reserved[12]{ 0 };
-    [[maybe_unused]] uint8_t  drive_number{ 0x80 };
-    [[maybe_unused]] uint8_t  reserved1{ 0 };
-    [[maybe_unused]] uint8_t  boot_signature{ 0x29 };
-    [[maybe_unused]] uint32_t volume_id{ 0x12345678 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t ext_flags{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t fs_version{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint32_t root_cluster{ 2 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t fs_info_sector{ 1 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t backup_boot_sector{ 6 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  reserved[12]{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  drive_number{ 0x80 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  reserved1{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  boot_signature{ 0x29 };
+    // cppcheck-suppress unusedStructMember
+    uint32_t volume_id{ 0x12345678 };
     char     volume_label[11];
-    [[maybe_unused]] char     fs_type[8]{ 'F', 'A', 'T', '3', '2', ' ', ' ', ' ' };
-    [[maybe_unused]] uint8_t  boot_code[420]{ 0 };
-    [[maybe_unused]] uint16_t signature{ 0xAA55 };
+    // cppcheck-suppress unusedStructMember
+    char     fs_type[8]{ 'F', 'A', 'T', '3', '2', ' ', ' ', ' ' };
+    // cppcheck-suppress unusedStructMember
+    uint8_t  boot_code[420]{ 0 };
+    // cppcheck-suppress unusedStructMember
+    uint16_t signature{ 0xAA55 };
 };
 #pragma pack(pop)
 
