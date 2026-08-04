@@ -23,6 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Linux Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libblkid-dev libudev-dev
       - name: Configure CMake
         run: cmake -B build -S . -DENABLE_TESTS=ON
       - name: Build tests
