@@ -21,10 +21,10 @@ section .text
 ; ------------------------------------------------------------------------------
 
 diskron_zero_fill_avx2:
-#if defined(_WIN32) || defined(_WIN64)
+%ifdef _WIN64
     mov     rdi, rcx            ; Aligner avec l'ABI Windows
     mov     rsi, rdx
-#endif
+%endif
 
     ; S'assurer que la taille est supérieure ou égale à 256 octets
     cmp     rsi, 256
