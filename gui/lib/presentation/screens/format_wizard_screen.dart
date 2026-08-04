@@ -109,12 +109,14 @@ class _FormatWizardScreenState extends State<FormatWizardScreen> {
                       width: 2,
                     ),
                   ),
-                  child: RadioListTile<int>(
-                    value: index,
-                    groupValue: _selectedMethodIndex,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedMethodIndex = val);
-                    },
+                  child: ListTile(
+                    leading: Radio<int>(
+                      value: index,
+                      groupValue: _selectedMethodIndex,
+                      onChanged: (val) {
+                        if (val != null) setState(() => _selectedMethodIndex = val);
+                      },
+                    ),
                     title: Text(
                       method['name']!,
                       style: const TextStyle(fontWeight: FontWeight.bold),
@@ -123,6 +125,7 @@ class _FormatWizardScreenState extends State<FormatWizardScreen> {
                       padding: const EdgeInsets.only(top: 4.0),
                       child: Text(method['desc']!),
                     ),
+                    onTap: () => setState(() => _selectedMethodIndex = index),
                   ),
                 );
               },

@@ -57,4 +57,16 @@ typedef struct diskron_partition_entry_s {
     bool     is_read_only;
 } diskron_partition_entry_t;
 
+/**
+ * @brief Telemetrie S.M.A.R.T. / NVMe Health Information Log Page
+ */
+typedef struct diskron_smart_health_s {
+    uint8_t  critical_warning;      // Bits d'avertissement critique (bit 0 = spare space, etc.)
+    int16_t  temperature_celsius;   // Temperature en Celsius (converti depuis Kelvin)
+    uint8_t  wear_percentage;       // Pourcentage d'usure du medium (0-100)
+    uint64_t unsafe_shutdowns;      // Nombre d'arrets non propres
+    uint64_t media_errors;          // Erreurs de lecture/ecriture irreparables
+    uint64_t power_on_hours;        // Heures totales sous tension
+} diskron_smart_health_t;
+
 #endif // DISKRON_TYPES_H
