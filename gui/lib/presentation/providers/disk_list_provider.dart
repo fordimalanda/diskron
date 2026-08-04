@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import '../../core/ffi/diskron_bridge.dart';
-import '../../core/models/disk_info.dart';
+import 'package:diskron_gui/core/ffi/diskron_bridge.dart';
+import 'package:diskron_gui/core/models/disk_info.dart';
 
 enum DiskListState { initial, loading, loaded, error }
 

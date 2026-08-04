@@ -21,8 +21,12 @@ target_include_directories(diskron_cli
         ${CMAKE_SOURCE_DIR}/core/include
 )
 
-# Inclusion de CLI11 depuis third_party si présent, ou système
-if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/CLI11/include")
+# Inclusion de CLI11 depuis third_party/FetchContent si présent, ou système
+if(TARGET CLI11::CLI11)
+    target_link_libraries(diskron_cli PRIVATE CLI11::CLI11)
+elseif(TARGET CLI11)
+    target_link_libraries(diskron_cli PRIVATE CLI11)
+elseif(EXISTS "${CMAKE_SOURCE_DIR}/third_party/CLI11/include")
     target_include_directories(diskron_cli PRIVATE ${CMAKE_SOURCE_DIR}/third_party/CLI11/include)
 else()
     find_package(CLI11 REQUIRED)

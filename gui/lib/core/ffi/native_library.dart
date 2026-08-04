@@ -47,7 +47,7 @@ class NativeLibrary {
 
   /// Convertit un pointeur UTF-8 C natif en [String] Dart et libère la mémoire du pointeur.
   static String parseAndFreeUtf8(ffi.Pointer<Utf8> pointer) {
-    if (pointer == ffi.Pointer.nullPointer()) return '';
+    if (pointer == ffi.nullptr) return '';
     try {
       return pointer.toDartString();
     } finally {

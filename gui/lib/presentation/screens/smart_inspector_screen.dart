@@ -125,7 +125,7 @@ class _SmartInspectorScreenState extends State<SmartInspectorScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: healthColor.withOpacity(0.15),
+                      color: healthColor.withAlpha(38),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -208,8 +208,8 @@ class _SmartInspectorScreenState extends State<SmartInspectorScreen> {
               rows: attributes.map((attr) {
                 final isFailing = (attr['value'] as num? ?? 100) <= (attr['threshold'] as num? ?? 0);
                 return DataRow(
-                  color: MaterialStateProperty.resolveWith<Color?>(
-                    (states) => isFailing ? Colors.red.withOpacity(0.1) : null,
+                  color: WidgetStateProperty.resolveWith<Color?>(
+                    (states) => isFailing ? Colors.red.withAlpha(26) : null,
                   ),
                   cells: [
                     DataCell(Text('0x${(attr['id'] as int).toRadixString(16).padLeft(2, '0').toUpperCase()}')),

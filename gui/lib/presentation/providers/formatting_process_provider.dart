@@ -4,8 +4,6 @@ import '../../core/ffi/diskron_bindings.dart';
 enum FormatStatus { idle, inProgress, completed, failed }
 
 class FormattingProcessProvider extends ChangeNotifier {
-  final DiskronBindings _bindings = DiskronBindings();
-
   FormatStatus _status = FormatStatus.idle;
   double _progressPercentage = 0.0;
   int _processedBytes = 0;

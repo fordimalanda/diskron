@@ -10,7 +10,7 @@ class AppTheme {
         seedColor: primarySeed,
         brightness: Brightness.light,
       ),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         elevation: 1,
         margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
@@ -28,7 +28,7 @@ class AppTheme {
         seedColor: primarySeed,
         brightness: Brightness.dark,
       ),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         elevation: 2,
         margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),

@@ -28,7 +28,7 @@ class PartitionBar extends StatelessWidget {
       return Container(
         height: 24,
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceVariant,
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(6),
         ),
         child: const Center(
@@ -48,7 +48,7 @@ class PartitionBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: Container(
             height: 24,
-            color: theme.colorScheme.surfaceVariant,
+            color: theme.colorScheme.surfaceContainerHighest,
             child: Row(
               children: partitions.asMap().entries.map((entry) {
                 final index = entry.key;

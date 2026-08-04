@@ -92,7 +92,7 @@ class DiskronBindings {
         pathPtr,
         methodIndex,
         ffi.Pointer.fromFunction<_ProgressCallbackC>(_onProgressUpdate),
-        ffi.Pointer.nullPointer(),
+        ffi.nullptr,
       );
     } finally {
       calloc.free(pathPtr);
@@ -106,7 +106,8 @@ class DiskronBindings {
     int speed,
     ffi.Pointer<ffi.Void> userData,
   ) {
-    double progress = total > 0 ? (processed / total) * 100 : 0.0;
+    final progress = total > 0 ? (processed / total) * 100 : 0.0;
+    assert(progress >= 0);
     // Notification du thread UI Dart possible via Isolate / SendPort
   }
 }

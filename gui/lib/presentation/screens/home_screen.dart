@@ -82,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 5:
         return Icons.sd_card_rounded; // SD Card
       default:
-        return Icons.hard_drive_rounded;
+        return Icons.storage_rounded;
     }
   }
 

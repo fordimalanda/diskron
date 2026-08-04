@@ -152,35 +152,37 @@ class _FormatWizardScreenState extends State<FormatWizardScreen> {
   Widget _buildProgressView(ThemeData theme, FormattingProcessProvider process) {
     final speedMb = (process.bytesPerSec / (1024 * 1024)).toStringAsFixed(1);
 
-    return Center(
+    return Padding(
       padding: const EdgeInsets.all(32.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 120,
-            height: 120,
-            child: CircularProgressIndicator(
-              value: process.progressPercentage / 100,
-              strokeWidth: 10,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 120,
+              height: 120,
+              child: CircularProgressIndicator(
+                value: process.progressPercentage / 100,
+                strokeWidth: 10,
+              ),
             ),
-          ),
-          const SizedBox(height: 32),
-          Text(
-            '${process.progressPercentage.toStringAsFixed(1)} %',
-            style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Effacement du périphérique en cours...',
-            style: theme.textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Vitesse moyenne : $speedMb Mo/s',
-            style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.outline),
-          ),
-        ],
+            const SizedBox(height: 32),
+            Text(
+              '${process.progressPercentage.toStringAsFixed(1)} %',
+              style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Effacement du périphérique en cours...',
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Vitesse moyenne : $speedMb Mo/s',
+              style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.outline),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -212,30 +214,32 @@ class _FormatWizardScreenState extends State<FormatWizardScreen> {
   }
 
   Widget _buildFailureView(ThemeData theme, FormattingProcessProvider process) {
-    return Center(
+    return Padding(
       padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_rounded, size: 80, color: Colors.redAccent),
-          const SizedBox(height: 16),
-          Text(
-            'Échec du formatage',
-            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            process.errorMessage,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () => process.reset(),
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Réessayer'),
-          ),
-        ],
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_rounded, size: 80, color: Colors.redAccent),
+            const SizedBox(height: 16),
+            Text(
+              'Échec du formatage',
+              style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              process.errorMessage,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => process.reset(),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Réessayer'),
+            ),
+          ],
+        ),
       ),
     );
   }

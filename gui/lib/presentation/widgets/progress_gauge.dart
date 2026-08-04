@@ -33,7 +33,7 @@ class ProgressGauge extends StatelessWidget {
               CircularProgressIndicator(
                 value: progress > 0 ? progress : null,
                 strokeWidth: 12,
-                backgroundColor: theme.colorScheme.surfaceVariant,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
                 color: theme.colorScheme.primary,
               ),
               Center(
@@ -74,7 +74,7 @@ class ProgressGauge extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer.withOpacity(0.5),
+            color: theme.colorScheme.primaryContainer.withAlpha(128),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(

@@ -13,7 +13,7 @@ class AppFluentTheme {
         surface: const Color(0xFFF3F3F3), // Fond Windows 11 Mica / Acrylic clair
       ),
       scaffoldBackgroundColor: const Color(0xFFF9F9F9),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
@@ -40,7 +40,7 @@ class AppFluentTheme {
         surface: const Color(0xFF202020), // Fond Windows 11 Dark Mica
       ),
       scaffoldBackgroundColor: const Color(0xFF1C1C1C),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),

@@ -189,13 +189,15 @@ class _DiskDetailScreenState extends State<DiskDetailScreen> {
             const SizedBox(height: 12),
 
             if (_isLoadingPartitions)
-              const Center(
+              const Padding(
                 padding: EdgeInsets.all(32),
-                child: CircularProgressIndicator(),
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
               )
             else if (_partitions.isEmpty)
               Card(
-                color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                color: theme.colorScheme.surfaceContainerHighest.withAlpha(76),
                 child: Padding(
                   padding: const EdgeInsets.all(32.0),
                   child: Center(
