@@ -13,15 +13,16 @@ namespace diskron::core::fs {
 
 // Protective MBR Standard Header Structure (512 bytes)
 #pragma pack(push, 1)
+// cppcheck-suppress unusedStructMember
 struct MbrPartitionEntry {
     uint8_t  boot_indicator;   // 0x80 = active
-    uint8_t  start_head;
-    uint8_t  start_sector_cyl;
-    uint8_t  start_cyl;
+    [[maybe_unused]] uint8_t  start_head;
+    [[maybe_unused]] uint8_t  start_sector_cyl;
+    [[maybe_unused]] uint8_t  start_cyl;
     uint8_t  partition_type;   // 0xEE = Protective GPT
-    uint8_t  end_head;
-    uint8_t  end_sector_cyl;
-    uint8_t  end_cyl;
+    [[maybe_unused]] uint8_t  end_head;
+    [[maybe_unused]] uint8_t  end_sector_cyl;
+    [[maybe_unused]] uint8_t  end_cyl;
     uint32_t starting_lba;
     uint32_t total_sectors;
 };

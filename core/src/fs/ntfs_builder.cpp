@@ -13,32 +13,33 @@
 namespace diskron::core::fs {
 
 #pragma pack(push, 1)
+// cppcheck-suppress unusedStructMember
 struct NTFS_BootSector {
-    uint8_t  jmp_instruction[3]{ 0xEB, 0x52, 0x90 };
-    char     oem_id[8]{ 'N', 'T', 'F', 'S', ' ', ' ', ' ', ' ' };
+    [[maybe_unused]] uint8_t  jmp_instruction[3]{ 0xEB, 0x52, 0x90 };
+    [[maybe_unused]] char     oem_id[8]{ 'N', 'T', 'F', 'S', ' ', ' ', ' ', ' ' };
     uint16_t bytes_per_sector;
     uint8_t  sectors_per_cluster;
-    uint16_t reserved_sectors{ 0 };
-    uint8_t  always_zero1{ 0 };
-    uint16_t always_zero2{ 0 };
-    uint16_t always_zero3{ 0 };
-    uint8_t  media_descriptor{ 0xF8 };
-    uint16_t always_zero4{ 0 };
-    uint16_t sectors_per_track{ 63 };
-    uint16_t number_of_heads{ 255 };
-    uint32_t hidden_sectors{ 0 };
-    uint32_t total_sectors_32{ 0 };
-    uint32_t unknown1{ 0x80000000 };
+    [[maybe_unused]] uint16_t reserved_sectors{ 0 };
+    [[maybe_unused]] uint8_t  always_zero1{ 0 };
+    [[maybe_unused]] uint16_t always_zero2{ 0 };
+    [[maybe_unused]] uint16_t always_zero3{ 0 };
+    [[maybe_unused]] uint8_t  media_descriptor{ 0xF8 };
+    [[maybe_unused]] uint16_t always_zero4{ 0 };
+    [[maybe_unused]] uint16_t sectors_per_track{ 63 };
+    [[maybe_unused]] uint16_t number_of_heads{ 255 };
+    [[maybe_unused]] uint32_t hidden_sectors{ 0 };
+    [[maybe_unused]] uint32_t total_sectors_32{ 0 };
+    [[maybe_unused]] uint32_t unknown1{ 0x80000000 };
     uint64_t total_sectors_64;
     uint64_t mft_lcn;        // Logical Cluster Number de la $MFT
     uint64_t mft_mirr_lcn;   // LCN du miroir $MFTMirr
-    int8_t   clusters_per_mft_record{ -10 }; // 2^-(-10) = 1024 bytes par enregistrement MFT
-    uint8_t  clusters_per_index_buffer{ 1 };
-    uint8_t  unknown2[3]{ 0 };
-    uint64_t volume_serial_number{ 0x0123456789ABCDEF };
-    uint32_t checksum{ 0 };
-    uint8_t  boot_code[426]{ 0 };
-    uint16_t boot_signature{ 0xAA55 };
+    [[maybe_unused]] int8_t   clusters_per_mft_record{ -10 }; // 2^-(-10) = 1024 bytes par enregistrement MFT
+    [[maybe_unused]] uint8_t  clusters_per_index_buffer{ 1 };
+    [[maybe_unused]] uint8_t  unknown2[3]{ 0 };
+    [[maybe_unused]] uint64_t volume_serial_number{ 0x0123456789ABCDEF };
+    [[maybe_unused]] uint32_t checksum{ 0 };
+    [[maybe_unused]] uint8_t  boot_code[426]{ 0 };
+    [[maybe_unused]] uint16_t boot_signature{ 0xAA55 };
 };
 #pragma pack(pop)
 

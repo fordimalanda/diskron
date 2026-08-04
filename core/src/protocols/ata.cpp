@@ -43,7 +43,7 @@ diskron_error_t build_sat_identify_cdb(uint8_t* out_cdb, size_t cdb_size) noexce
 
     std::memset(out_cdb, 0, cdb_size);
     out_cdb[0] = 0x85; // ATA PASS-THROUGH (16)
-    out_cdb[1] = (3 << 1) | 0; // Protocol: PIO Data-In
+    out_cdb[1] = (3 << 1); // Protocol: PIO Data-In
     out_cdb[2] = (1 << 3) | (1 << 2) | 2; // flags: t_dir=1, byte_block=1, length_in_cdb=2
     out_cdb[14] = ATA_CMD_IDENTIFY_DEVICE;
 

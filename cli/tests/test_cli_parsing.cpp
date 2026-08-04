@@ -22,10 +22,9 @@ int main() {
         CLI::App app{"TestApp"};
         diskron::cli::setup_list_command(app);
         
-        int argc = 2;
-        const char* argv[] = {"diskron", "list"};
-        
         try {
+            int argc = 2;
+            const char* argv[] = {"diskron", "list"};
             app.parse(argc, argv);
             std::cout << "  [OK] 'diskron list' parsed successfully.\n";
         } catch (const CLI::ParseError& e) {
@@ -39,10 +38,9 @@ int main() {
         CLI::App app{"TestApp"};
         diskron::cli::setup_format_command(app);
 
-        int argc = 6;
-        const char* argv[] = {"diskron", "format", "-t", "\\\\.\\PhysicalDrive1", "-m", "1"};
-
         try {
+            int argc = 6;
+            const char* argv[] = {"diskron", "format", "-t", "\\\\.\\PhysicalDrive1", "-m", "1"};
             app.parse(argc, argv);
             std::cout << "  [OK] 'diskron format -t <target> -m 1' parsed successfully.\n";
         } catch (const CLI::ParseError& e) {

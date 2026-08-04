@@ -36,5 +36,6 @@ TEST(GPTParserTest, ValidateHeaderSignature) {
     dummy_hdr.header_size = sizeof(GPTHeader);
 
     EXPECT_EQ(std::memcmp(dummy_hdr.signature, "EFI PART", 8), 0);
+    EXPECT_EQ(dummy_hdr.revision, 0x00010000u);
     EXPECT_EQ(dummy_hdr.header_size, 92u);
 }

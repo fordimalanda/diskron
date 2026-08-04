@@ -38,9 +38,8 @@ void detect_cpu_features() noexcept {
     if (g_initialized.load(std::memory_order_relaxed)) return;
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
-    int cpu_info[4] = {0};
-
     #if defined(_MSC_VER)
+        int cpu_info[4] = {0};
         __cpuid(cpu_info, 0);
         int num_ids = cpu_info[0];
         if (num_ids >= 7) {
