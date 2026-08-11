@@ -19,7 +19,10 @@ jobs:
         with:
           channel: 'stable'
       - name: Enable Linux Desktop
-        run: flutter config --enable-linux-desktop
+        run: |
+          flutter config --enable-linux-desktop
+          cd gui
+          flutter create --platforms=linux .
       - name: Build C++ Core Engine
         run: |
           cmake -B build -S .

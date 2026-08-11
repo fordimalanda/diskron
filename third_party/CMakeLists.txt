@@ -28,6 +28,9 @@ endif()
 # ------------------------------------------------------------------------------
 # 2. spdlog (Logging rapide)
 # ------------------------------------------------------------------------------
+# Désactiver FMT_STRING compile-time check pour éviter les erreurs consteval avec C++20 sur AppleClang/Clang 16+
+add_compile_definitions(SPDLOG_NO_FMT_STRING)
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/spdlog/CMakeLists.txt")
     add_subdirectory(spdlog SYSTEM EXCLUDE_FROM_ALL)
 else()

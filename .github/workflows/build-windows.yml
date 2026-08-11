@@ -15,7 +15,10 @@ jobs:
         with:
           channel: 'stable'
       - name: Enable Windows Desktop
-        run: flutter config --enable-windows-desktop
+        run: |
+          flutter config --enable-windows-desktop
+          cd gui
+          flutter create --platforms=windows .
       - name: Build C++ Core Engine
         run: |
           cmake -B build -S .
