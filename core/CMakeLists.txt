@@ -61,7 +61,7 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
     message(STATUS "[DISKRON CORE] Enabling x86_64 Assembly AVX-512 / AVX2 routines")
     # Active la prise en charge de NASM / MASM si disponible
     enable_language(ASM_NASM OPTIONAL)
-    if(CMAKE_ASM_NASM_COMPILER_LOADED)
+    if(CMAKE_ASM_NASM_COMPILER AND NOT CMAKE_ASM_NASM_COMPILER MATCHES "NOTFOUND")
         list(APPEND DISKRON_CORE_SOURCES
             src/arch/zero_fill_avx2.asm
             src/arch/zero_fill_avx512.asm
