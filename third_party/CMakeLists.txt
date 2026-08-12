@@ -28,9 +28,9 @@ endif()
 # ------------------------------------------------------------------------------
 # 2. spdlog (Logging rapide)
 # ------------------------------------------------------------------------------
-# Désactiver FMT_STRING compile-time check pour éviter les erreurs consteval avec C++20 sur AppleClang/Clang 16+
-set(SPDLOG_NO_FMT_STRING ON CACHE BOOL "Disable compile-time string verification in spdlog" FORCE)
-add_compile_definitions(SPDLOG_NO_FMT_STRING)
+# SPDLOG_USE_STD_FORMAT: utilise std::format (C++20) au lieu du fmt bundlé.
+# Cela évite les erreurs consteval avec AppleClang 16+ / Clang 19+ sur macOS.
+set(SPDLOG_USE_STD_FORMAT ON CACHE BOOL "Use std::format instead of bundled fmt" FORCE)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/spdlog/CMakeLists.txt")
     add_subdirectory(spdlog SYSTEM EXCLUDE_FROM_ALL)
@@ -42,10 +42,6 @@ else()
         GIT_TAG        v1.14.1
     )
     FetchContent_MakeAvailable(spdlog)
-endif()
-
-if(TARGET spdlog)
-    target_compile_definitions(spdlog PUBLIC SPDLOG_NO_FMT_STRING)
 endif()
 
 # ------------------------------------------------------------------------------
