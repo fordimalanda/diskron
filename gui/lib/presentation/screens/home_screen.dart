@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/ffi/diskron_bridge.dart';
+import 'disk_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -291,7 +292,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 8),
                     FilledButton.tonalIcon(
                       onPressed: () {
-                        // Action d'analyse ou d'effacement
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => DiskDetailScreen(device: dev),
+                          ),
+                        );
                       },
                       icon: const Icon(Icons.analytics_rounded),
                       label: const Text('Gérer'),
