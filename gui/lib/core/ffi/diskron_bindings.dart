@@ -40,9 +40,16 @@ class DiskronBindings {
   late final _diskron_get_device_count_dart getDeviceCount;
   late final _diskron_format_device_dart formatDevice;
 
+  bool _isLoaded = false;
+
   DiskronBindings() {
-    _lib = _loadLibrary();
-    _bindFunctions();
+    try {
+      _lib = _loadLibrary();
+      _bindFunctions();
+      _isLoaded = true;
+    } catch (_) {
+      _isLoaded = false;
+    }
   }
 
   /// Charge la bibliothèque partagée native selon la plateforme hôte
@@ -53,9 +60,8 @@ class DiskronBindings {
       return ffi.DynamicLibrary.open('libdiskron_core.so');
     } else if (Platform.isMacOS) {
       return ffi.DynamicLibrary.open('libdiskron_core.dylib');
-    } {
-      throw UnsupportedError('Plateforme non supportée par DISKRON.');
     }
+    throw UnsupportedError('Plateforme non supportée par DISKRON.');
   }
 
   void _bindFunctions() {
@@ -88,6 +94,7 @@ class DiskronBindings {
 
   /// Exécute l'effacement et le formatage via FFI
   int executeFormatDevice(String path, int methodIndex) {
+    if (!_isLoaded) return -1;
     final pathPtr = path.toNativeUtf8();
     try {
       return formatDevice(
