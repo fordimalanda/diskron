@@ -12,7 +12,8 @@
 
 #include <windows.h>
 #include <winioctl.h>
-#include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <string>
 #include <utility>
 
@@ -20,7 +21,22 @@
 #include "diskron/types.h"
 #include "diskron/diskron.h"
 
+namespace diskron::core::os::win32 {
+bool is_running_as_admin();
+}
+
 extern "C" {
+
+DISKRON_API diskron_error_t diskron_init(void) {
+    if (!diskron::core::os::win32::is_running_as_admin()) {
+        return DISKRON_ERR_ACCESS_DENIED;
+    }
+    return DISKRON_SUCCESS;
+}
+
+DISKRON_API void diskron_shutdown(void) {
+    // Nettoyage des ressources Win32 si nécessaire
+}
 
 DISKRON_API diskron_error_t diskron_format_device(
     const char* device_path,
@@ -42,6 +58,58 @@ DISKRON_API diskron_error_t diskron_create_partition_table(
     (void)device_path;
     (void)style;
     return DISKRON_ERR_UNKNOWN;
+}
+
+DISKRON_API diskron_error_t diskron_enumerate_devices(
+    diskron_device_info_t* devices,
+    uint32_t max_devices,
+    uint32_t* out_device_count
+) {
+    if (!devices || !out_device_count || max_devices == 0) {
+        return DISKRON_ERR_INVALID_ARGUMENT;
+    }
+
+    uint32_t found_count = 0;
+    for (uint32_t i = 0; i < 32 && found_count < max_devices; ++i) {
+        char path[64];
+        std::snprintf(path, sizeof(path), "\\\\.\\PhysicalDrive%u", i);
+
+        HANDLE h_device = ::CreateFileA(
+            path,
+            GENERIC_READ,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            NULL,
+            OPEN_EXISTING,
+            0,
+            NULL
+        );
+
+        if (h_device == INVALID_HANDLE_VALUE) {
+            continue;
+        }
+
+        diskron_device_info_t& dev_info = devices[found_count];
+        std::memset(&dev_info, 0, sizeof(diskron_device_info_t));
+
+        std::strncpy(dev_info.device_path, path, DISKRON_MAX_PATH_LEN - 1);
+        std::snprintf(dev_info.model, DISKRON_MAX_NAME_LEN, "Physical Drive %u", i);
+        dev_info.sector_size = 512;
+
+        DISK_GEOMETRY_EX geom{};
+        DWORD bytes_returned = 0;
+        if (::DeviceIoControl(h_device, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, NULL, 0, &geom, sizeof(geom), &bytes_returned, NULL)) {
+            dev_info.size_in_bytes = geom.DiskSize.QuadPart;
+            if (geom.Geometry.BytesPerSector > 0) {
+                dev_info.sector_size = geom.Geometry.BytesPerSector;
+            }
+        }
+
+        ::CloseHandle(h_device);
+        found_count++;
+    }
+
+    *out_device_count = found_count;
+    return DISKRON_SUCCESS;
 }
 
 } // extern "C"
