@@ -12,6 +12,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>> _devices = [];
   bool _isLoading = true;
   bool _engineInitialized = false;
+  String _errorDetail = '';
 
   @override
   void initState() {
@@ -22,12 +23,24 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _initializeAndScan() async {
     setState(() {
       _isLoading = true;
+      _errorDetail = '';
     });
 
-    // Initialisation du moteur C++23 via le pont Dart FFI
-    final ok = DiskronBridge.instance.initEngine();
+    final bridge = DiskronBridge.instance;
+
+    // Vérification : la DLL/SO a-t-elle pu être chargée ?
+    if (!bridge.isAvailable) {
+      setState(() {
+        _engineInitialized = false;
+        _isLoading = false;
+        _errorDetail = bridge.loadError;
+      });
+      return;
+    }
+
+    final ok = bridge.initEngine();
     if (ok) {
-      final list = DiskronBridge.instance.getStorageDevices();
+      final list = bridge.getStorageDevices();
       setState(() {
         _engineInitialized = true;
         _devices = list;
@@ -37,9 +50,11 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _engineInitialized = false;
         _isLoading = false;
+        _errorDetail = 'Privilèges insuffisants. Relancez en tant qu\'Administrateur.';
       });
     }
   }
+
 
   String _formatBytes(int bytes) {
     const kb = 1024.0;
@@ -122,6 +137,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildAccessDeniedWidget(ThemeData theme) {
+    final isDllError = _errorDetail.toLowerCase().contains('diskron_core') ||
+        _errorDetail.toLowerCase().contains('cannot find') ||
+        _errorDetail.toLowerCase().contains('introuvable') ||
+        _errorDetail.toLowerCase().contains('not found');
+
     return Center(
       child: Card(
         margin: const EdgeInsets.all(32),
@@ -130,17 +150,42 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.security_rounded, size: 64, color: Colors.redAccent),
+              Icon(
+                isDllError ? Icons.extension_off_rounded : Icons.security_rounded,
+                size: 64,
+                color: Colors.redAccent,
+              ),
               const SizedBox(height: 16),
               Text(
-                'Privilèges Insuffisants',
+                isDllError ? 'Moteur Natif Introuvable' : 'Privilèges Insuffisants',
                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'DISKRON nécessite des droits Administrateur ou Root (sudo) pour accéder directement aux blocs matériels.',
+              Text(
+                isDllError
+                    ? 'diskron_core.dll est introuvable à côté de l\'exécutable.\n'
+                      'Assurez-vous que le moteur C++ a été compilé et copié dans le dossier de l\'application.'
+                    : 'DISKRON nécessite des droits Administrateur pour accéder aux blocs matériels.',
                 textAlign: TextAlign.center,
               ),
+              if (_errorDetail.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _errorDetail,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                    textAlign: TextAlign.left,
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _initializeAndScan,
@@ -153,6 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
 
   Widget _buildEmptyState(ThemeData theme) {
     return Center(

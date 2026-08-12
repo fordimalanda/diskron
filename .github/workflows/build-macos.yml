@@ -1,10 +1,11 @@
 name: Build macOS App
 
 on:
-  push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch: # Déclenchement manuel uniquement — build macOS désactivé en CI automatique
+  # push:
+  #   branches: [ main, develop ]
+  # pull_request:
+  #   branches: [ main ]
 
 jobs:
   build-macos:

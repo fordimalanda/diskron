@@ -2,32 +2,59 @@ name: Build Windows App
 
 on:
   push:
-    branches: [main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+
       - name: Enable Windows Desktop
         run: |
           flutter config --enable-windows-desktop
           cd gui
           flutter create --platforms=windows .
+
       - name: Build C++ Core Engine
         run: |
-          cmake -B build -S .
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
+
+      - name: Copy diskron_core.dll to Flutter release folder
+        run: |
+          $dllPath = Get-ChildItem -Recurse -Path build -Filter "diskron_core.dll" | Select-Object -First 1 -ExpandProperty FullName
+          if ($dllPath) {
+            Write-Host "Found DLL: $dllPath"
+            Copy-Item $dllPath -Destination "gui/build/windows/x64/runner/Release/" -Force
+          } else {
+            Write-Warning "diskron_core.dll not found in build output — skipping copy"
+          }
+        shell: pwsh
+
       - name: Build Flutter App
         run: |
           cd gui
           flutter pub get
           flutter build windows --release
+
+      - name: Copy diskron_core.dll into final bundle
+        run: |
+          $dllPath = Get-ChildItem -Recurse -Path build -Filter "diskron_core.dll" | Select-Object -First 1 -ExpandProperty FullName
+          if ($dllPath) {
+            Copy-Item $dllPath -Destination "gui/build/windows/x64/runner/Release/" -Force
+            Write-Host "DLL copied to release bundle."
+          } else {
+            Write-Warning "diskron_core.dll not found — bundle will not include native engine"
+          }
+        shell: pwsh
+
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
