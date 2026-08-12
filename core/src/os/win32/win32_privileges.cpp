@@ -45,7 +45,7 @@ diskron_error_t enable_raw_disk_privileges() {
         return DISKRON_ERR_ACCESS_DENIED;
     }
 
-    LTOKEN_PRIVILEGES tp;
+    TOKEN_PRIVILEGES tp;
     TOKEN_PRIVILEGES old_tp;
     DWORD dw_size = sizeof(TOKEN_PRIVILEGES);
     LUID luid;

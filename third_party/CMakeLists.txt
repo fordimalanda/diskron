@@ -43,6 +43,10 @@ else()
     FetchContent_MakeAvailable(spdlog)
 endif()
 
+if(TARGET spdlog)
+    target_compile_definitions(spdlog PUBLIC SPDLOG_NO_FMT_STRING)
+endif()
+
 # ------------------------------------------------------------------------------
 # 3. nlohmann_json (Gestion JSON)
 # ------------------------------------------------------------------------------
