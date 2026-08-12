@@ -2,7 +2,7 @@ name: Build Windows App
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, win]
   pull_request:
     branches: [main]
 
@@ -27,17 +27,6 @@ jobs:
           cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release
 
-      - name: Copy diskron_core.dll to Flutter release folder
-        run: |
-          $dllPath = Get-ChildItem -Recurse -Path build -Filter "diskron_core.dll" | Select-Object -First 1 -ExpandProperty FullName
-          if ($dllPath) {
-            Write-Host "Found DLL: $dllPath"
-            Copy-Item $dllPath -Destination "gui/build/windows/x64/runner/Release/" -Force
-          } else {
-            Write-Warning "diskron_core.dll not found in build output — skipping copy"
-          }
-        shell: pwsh
-
       - name: Build Flutter App
         run: |
           cd gui
@@ -47,11 +36,15 @@ jobs:
       - name: Copy diskron_core.dll into final bundle
         run: |
           $dllPath = Get-ChildItem -Recurse -Path build -Filter "diskron_core.dll" | Select-Object -First 1 -ExpandProperty FullName
+          $targetDir = "gui/build/windows/x64/runner/Release/"
           if ($dllPath) {
-            Copy-Item $dllPath -Destination "gui/build/windows/x64/runner/Release/" -Force
-            Write-Host "DLL copied to release bundle."
+            if (-not (Test-Path $targetDir)) {
+              New-Item -ItemType Directory -Force -Path $targetDir
+            }
+            Copy-Item $dllPath -Destination $targetDir -Force
+            Write-Host "diskron_core.dll successfully copied to release bundle."
           } else {
-            Write-Warning "diskron_core.dll not found — bundle will not include native engine"
+            Write-Warning "diskron_core.dll not found in build output — bundle will not include native engine"
           }
         shell: pwsh
 
