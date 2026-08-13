@@ -14,7 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.0'
           channel: 'stable'
+          cache: true
       - name: Enable macOS Desktop
         run: |
           flutter config --enable-macos-desktop
